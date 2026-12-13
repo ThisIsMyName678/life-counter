@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מונה החיים</title>
+<meta name="description" content="הכנס תאריך לידה וראה כמה שניות, פעימות לב ונשימות כבר עברו לך - בזמן אמת.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #0f0c29; --bg2: #302b63; --bg3: #24243e;
+    --card: rgba(255,255,255,.07); --line: rgba(255,255,255,.12);
+    --text: #f5f3ff; --muted: #b9b4d8; --accent: #ff6ec7; --accent2: #7afcff;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100dvh; font-family: Rubik, system-ui, sans-serif; color: var(--text);
+    background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+    background-attachment: fixed; padding: 24px 16px 48px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 800; text-align: center;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 8px 0 24px; text-align: center; }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 28px; }
+  input[type=date] {
+    font: inherit; font-size: 1.1rem; padding: 12px 16px; border-radius: 14px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); color-scheme: dark;
+  }
+  button {
+    font: inherit; font-weight: 600; font-size: 1.05rem; padding: 12px 22px; border: 0; border-radius: 14px;
+    cursor: pointer; color: #1b1035; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: transform .15s ease;
+  }
+  button:active { transform: scale(.96); }
+  .grid { width: 100%; max-width: 880px; display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px;
+    backdrop-filter: blur(8px); opacity: 0; transform: translateY(12px);
+    animation: in .5s ease forwards;
+  }
+  .card .emoji { font-size: 1.8rem; }
+  .card .num { font-size: clamp(1.4rem, 5vw, 1.9rem); font-weight: 800; margin: 6px 0 2px;
+    font-variant-numeric: tabular-nums; direction: ltr; text-align: right; }
+  .card .label { color: var(--muted); font-size: .95rem; }
+  .card.big { grid-column: 1 / -1; text-align: center; }
+  .card.big .num { text-align: center; font-size: clamp(2rem, 9vw, 3.4rem);
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0; transition: width .4s; }
+  .hidden { display: none; }
+  footer { margin-top: 32px; color: var(--muted); font-size: .85rem; text-align: center; }
+  @keyframes in { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <h1>מונה החיים ⏳</h1>
+  <p class="sub">הכנס תאריך לידה וראה מה עשית עד עכשיו - בזמן אמת</p>
+
+  <div class="input-row">
+    <input type="date" id="dob" aria-label="תאריך לידה">
+    <button id="go">יאללה, תספור</button>
+  </div>
+
+  <div class="grid hidden" id="out"></div>
+
+  <footer>הערכות לפי ממוצעים: 75 פעימות לב ו-15 נשימות בדקה, 8 שעות שינה ביום.</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Math.floor(n).toLocaleString('he-IL');
+  let timer, birth;
+
+  const cards = [
+    { id: 'sec',   emoji: '⏱️', label: 'שניות שחיית', big: true },
+    { id: 'days',  emoji: '📅', label: 'ימים' },
+    { id: 'hours', emoji: '🕐', label: 'שעות' },
+    { id: 'heart', emoji: '❤️', label: 'פעימות לב (בערך)' },
+    { id: 'breath',emoji: '🌬️', label: 'נשימות (בערך)' },
+    { id: 'sleep', emoji: '😴', label: 'שנים שישנת' },
+    { id: 'moons', emoji: '🌕', label: 'ירחים מלאים שראית' },
+    { id: 'sun',   emoji: '🌍', label: 'ק"מ שטסת סביב השמש' },
+    { id: 'bday',  emoji: '🎂', label: 'עד יום ההולדת הבא', bar: true },
+  ];
+
+  function build() {
+    $('out').innerHTML = cards.map((c, i) => `
+      <div class="card ${c.big ? 'big' : ''}" style="animation-delay:${i * 60}ms">
+        <div class="emoji">${c.emoji}</div>
+        <div class="num" id="${c.id}">0</div>
+        <div class="label">${c.label}</div>
+        ${c.bar ? '<div class="bar"><div id="bdaybar"></div></div>' : ''}
+      </div>`).join('');
+  }
+
+  function nextBirthday(now) {
+    const y = now.getFullYear();
+    let nb = new Date(y, birth.getMonth(), birth.getDate());
+    if (nb <= now) nb = new Date(y + 1, birth.getMonth(), birth.getDate());
+    const prev = new Date(nb.getFullYear() - 1, birth.getMonth(), birth.getDate());
+    return { nb, prev };
+  }
+
+  function tick() {
+    const now = new Date();
+    const s = (now - birth) / 1000;
+    const min = s / 60, day = s / 86400;
+    $('sec').textContent = fmt(s);
+    $('days').textContent = fmt(day);
+    $('hours').textContent = fmt(s / 3600);
+    $('heart').textContent = fmt(min * 75);
+    $('breath').textContent = fmt(min * 15);
+    $('sleep').textContent = (day / 3 / 365.25).toFixed(1);
+    $('moons').textContent = fmt(day / 29.53);
+    $('sun').textContent = fmt(s * 29.78);
+    const { nb, prev } = nextBirthday(now);
+    const left = nb - now;
+    const d = Math.floor(left / 86400000), h = Math.floor(left / 3600000) % 24, m = Math.floor(left / 60000) % 60;
+    $('bday').textContent = `${d} ימים, ${h} ש', ${m} ד'`;
+    $('bdaybar').style.width = ((now - prev) / (nb - prev) * 100) + '%';
+  }
+
+  function start() {
+    const v = $('dob').value;
+    if (!v) { $('dob').focus(); return; }
+    const [y, mo, d] = v.split('-').map(Number);
+    birth = new Date(y, mo - 1, d);
+    if (birth > new Date()) { alert('עוד לא נולדת? 🤔'); return; }
+    try { localStorage.setItem('dob', v); } catch (e) {}
+    build();
+    $('out').classList.remove('hidden');
+    clearInterval(timer);
+    tick();
+    timer = setInterval(tick, 100);
+  }
+
+  $('go').addEventListener('click', start);
+  $('dob').addEventListener('keydown', (e) => { if (e.key === 'Enter') start(); });
+  $('dob').max = new Date().toISOString().slice(0, 10);
+  try { const saved = localStorage.getItem('dob'); if (saved) { $('dob').value = saved; start(); } } catch (e) {}
+</script>
+</body>
+</html>
